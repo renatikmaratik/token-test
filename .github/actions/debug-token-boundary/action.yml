@@ -1,0 +1,30 @@
+name: Debug GitHub token boundary
+description: Report whether the platform token reaches a composite action without exposing it.
+
+inputs:
+  git_token:
+    description: Optional explicitly forwarded token.
+    required: false
+    default: "${{ secrets.GITHUB_TOKEN }}"
+
+outputs:
+  token_state:
+    description: Whether the composite action received a non-empty token.
+    value: ${{ steps.probe.outputs.token_state }}
+
+runs:
+  using: composite
+  steps:
+    - name: Probe token availability
+      id: probe
+      shell: bash
+      env:
+        PROBE_GIT_TOKEN: ${{ inputs.git_token }}
+      run: |
+        if [ -n "$PROBE_GIT_TOKEN" ]; then
+          echo "::notice::composite git_token: present"
+          echo "token_state=present" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::composite git_token: empty"
+          echo "token_state=empty" >> "$GITHUB_OUTPUT"
+        fi
