@@ -1,7 +1,10 @@
-name: Debug composite token propagation
+name: GitHub token propagation reference
 
 on:
   workflow_dispatch: {}
+  push:
+    branches:
+      - main
 
 jobs:
   probe:
@@ -34,19 +37,23 @@ jobs:
         with:
           forwarded_git_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Print safe diagnostic summary
+      - name: Print reference behavior
         shell: bash
         env:
           WORKFLOW_STATE: ${{ steps.workflow-token.outputs.token_state }}
           COMPOSITE_DEFAULT_STATE: ${{ steps.nested-composite.outputs.default_state }}
           COMPOSITE_EXPLICIT_STATE: ${{ steps.nested-composite.outputs.explicit_state }}
         run: |
-          echo "workflow context: $WORKFLOW_STATE"
-          echo "composite default: $COMPOSITE_DEFAULT_STATE"
-          echo "composite explicit input: $COMPOSITE_EXPLICIT_STATE"
+          echo "GitHub token propagation reference:"
+          echo "workflow GITHUB_TOKEN:            $WORKFLOW_STATE"
+          echo "composite without token input:   $COMPOSITE_DEFAULT_STATE"
+          echo "composite with explicit input:   $COMPOSITE_EXPLICIT_STATE"
 
           if [ "$WORKFLOW_STATE" = "present" ] \
             && [ "$COMPOSITE_DEFAULT_STATE" = "empty" ] \
             && [ "$COMPOSITE_EXPLICIT_STATE" = "present" ]; then
-            echo "::notice::Confirmed: GitHub token defaults do not cross the composite action boundary"
+            echo "::notice::REFERENCE CONFIRMED: workflow=present, implicit composite=empty, explicit composite=present"
+          else
+            echo "::error::Unexpected GitHub token propagation behavior"
+            exit 1
           fi
