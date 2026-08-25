@@ -1,11 +1,11 @@
 name: Debug GitHub token boundary
-description: Report whether the platform token reaches a composite action without exposing it.
+description: Report whether a token reaches a composite action without exposing it.
 
 inputs:
   git_token:
-    description: Optional explicitly forwarded token.
+    description: Token explicitly forwarded by the caller.
     required: false
-    default: "${{ secrets.GITHUB_TOKEN }}"
+    default: ""
 
 outputs:
   token_state:
@@ -25,6 +25,6 @@ runs:
           echo "::notice::composite git_token: present"
           echo "token_state=present" >> "$GITHUB_OUTPUT"
         else
-          echo "::warning::composite git_token: empty"
+          echo "::notice::composite git_token: empty"
           echo "token_state=empty" >> "$GITHUB_OUTPUT"
         fi
