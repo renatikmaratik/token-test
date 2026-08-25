@@ -1,0 +1,52 @@
+name: Debug composite token propagation
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Probe token in workflow context
+        id: workflow-token
+        shell: bash
+        env:
+          PROBE_GIT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$PROBE_GIT_TOKEN" ]; then
+            echo "::notice::workflow GITHUB_TOKEN: present"
+            echo "token_state=present" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::workflow GITHUB_TOKEN: empty"
+            echo "token_state=empty" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Probe nested composite boundary
+        id: nested-composite
+        uses: ./.github/actions/debug-token-wrapper
+        with:
+          forwarded_git_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Print safe diagnostic summary
+        shell: bash
+        env:
+          WORKFLOW_STATE: ${{ steps.workflow-token.outputs.token_state }}
+          COMPOSITE_DEFAULT_STATE: ${{ steps.nested-composite.outputs.default_state }}
+          COMPOSITE_EXPLICIT_STATE: ${{ steps.nested-composite.outputs.explicit_state }}
+        run: |
+          echo "workflow context: $WORKFLOW_STATE"
+          echo "composite default: $COMPOSITE_DEFAULT_STATE"
+          echo "composite explicit input: $COMPOSITE_EXPLICIT_STATE"
+
+          if [ "$WORKFLOW_STATE" = "present" ] \
+            && [ "$COMPOSITE_DEFAULT_STATE" = "empty" ] \
+            && [ "$COMPOSITE_EXPLICIT_STATE" = "present" ]; then
+            echo "::notice::Confirmed: GitHub token defaults do not cross the composite action boundary"
+          fi
