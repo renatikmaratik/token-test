@@ -1,0 +1,29 @@
+name: Debug nested composite token propagation
+description: Compare an inner composite default with an explicitly forwarded token.
+
+inputs:
+  forwarded_git_token:
+    description: Token forwarded explicitly by the workflow for the control probe.
+    required: false
+    default: ""
+
+outputs:
+  default_state:
+    description: Token state when the inner composite relies on its default.
+    value: ${{ steps.inner-default.outputs.token_state }}
+  explicit_state:
+    description: Token state when the wrapper forwards its input explicitly.
+    value: ${{ steps.inner-explicit.outputs.token_state }}
+
+runs:
+  using: composite
+  steps:
+    - name: Probe inner composite default
+      id: inner-default
+      uses: ./.github/actions/debug-token-boundary
+
+    - name: Probe explicit wrapper input
+      id: inner-explicit
+      uses: ./.github/actions/debug-token-boundary
+      with:
+        git_token: ${{ inputs.forwarded_git_token }}
