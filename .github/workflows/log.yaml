@@ -5,7 +5,7 @@ on:
 
 jobs:
   generate-cube-logs:
-    runs-on: ubuntu-load-testing
+    runs-on: ubuntu-latest
 
     steps:
       - name: Run infinite ASCII cube
